@@ -14,18 +14,21 @@ std::unordered_map<std::string, long long int> fileMap; //to store file_name-byt
 extern "C"{
 
     int populateData( const char* path) { 
-        files.clear(); //clear any garbage data
-        fileMap.clear(); //clear stale search index
+        
+        std::vector<fileStructure> stagedFiles;
+        std::unordered_map<std::string, long long int> stagedFileMap; 
+            
         std::filesystem::path p(path);
 
-        try {                                   // check for probable errors
-            if (!std::filesystem::exists(p)) {
-                return -1;
-            }
-            if (!std::filesystem::is_directory(p)) {
-                return -2;
-             }
-            
+                                           // check for probable errors
+        if (!std::filesystem::exists(p)) {
+            return -1;
+        }
+        if (!std::filesystem::is_directory(p)) {
+            return -2;
+        }
+           
+        try{
             auto options = std::filesystem::directory_options::skip_permission_denied; //skips protected folders to avoid crashes while scanning protected folders
 
             for (const auto& entry : std::filesystem::recursive_directory_iterator(p, options)) { //for-each loop
@@ -35,9 +38,9 @@ extern "C"{
                     file.name = std::filesystem::relative(entry.path(), p).string(); //saves relative or full path (e.g., "src/main.cpp") as the file name
 
                     file.byte_size = std::filesystem::file_size(entry.path());
-                    files.push_back(file); //stack push operation
+                    stagedFiles.push_back(file); //stack push operation
                 
-                    fileMap[file.name] = file.byte_size; //populate 'fileMap' hashmap
+                    stagedFileMap[file.name] = file.byte_size; //populate 'fileMap' hashmap
                 }
             }
         }
@@ -47,6 +50,9 @@ extern "C"{
         catch(...) { //for unknown errors
             return -4;
         }
+
+        files = std::move(stagedFiles);
+        fileMap = std::move(stagedFileMap);
         return 0;
     }
 

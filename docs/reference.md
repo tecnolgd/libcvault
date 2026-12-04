@@ -48,7 +48,7 @@ Include the header:
 ```
 
 - `int populateData(const char* path);`      
-Loads file names and sizes from the given directory into the library's internal list. The scanning is recursive in nature.       
+Loads file names and sizes from the given directory into the library's internal list. The scanning is recursive in nature. 
 
 > [!IMPORTANT]       
 > The directory scanning bypasses **restricted system folders** to prevent  unhandled filesystem errors.
@@ -58,7 +58,8 @@ Loads file names and sizes from the given directory into the library's internal 
     - `-1` - path does not exist
     - `-2` - path is not a directory
     - `-3` - filesystem error
-    - `-4` - unknown error
+    - `-4` - unknown error    
+> The scan results used in other operations(`sort`, `search`, etc.) are based on the results of the **last successful scan**.
 
 - `long long int getTotalBytes();`     
 Returns the total byte size of all files loaded by the last successful `populateData` call.
