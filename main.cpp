@@ -18,9 +18,6 @@ extern "C"{
         std::vector<fileStructure> stagedFiles;
         std::unordered_map<std::string, long long int> stagedFileMap; 
             
-        //clear any garbage data from the staged files and map structures
-        stagedFiles.clear();
-        stagedFileMap.clear(); 
         std::filesystem::path p(path);
 
                                            // check for probable errors
