@@ -5,7 +5,8 @@
 #include <filesystem>
 #include <algorithm> //for stl based algo usage
 #include <unordered_map> //for hash map usage
- 
+#include <limits>
+#include <fstream>
 
 std::vector<fileStructure> files;
 
@@ -37,8 +38,17 @@ extern "C"{
                     
                     file.name = std::filesystem::relative(entry.path(), p).string(); //saves relative or full path (e.g., "src/main.cpp") as the file name
 
-                    file.byte_size = std::filesystem::file_size(entry.path());
-                    stagedFiles.push_back(file); //stack push operation
+                    const auto rawSize = std::filesystem::file_size(entry.path());
+                    
+                    if (rawSize > static_cast<std::uintmax_t>(std::numeric_limits<long long>::max())) {
+                        return -5;
+                    }
+                    if (stagedFiles.size() >= static_cast<size_t>(std::numeric_limits<int>::max())) {
+                        return -6;
+                    }
+
+                    file.byte_size = static_cast<long long>(rawSize); 
+                    stagedFiles.push_back(file);    //stack push operation
                 
                     stagedFileMap[file.name] = file.byte_size; //populate 'fileMap' hashmap
                 }
@@ -61,9 +71,14 @@ extern "C"{
         if (files.empty()) return 0;
         
         long long totalSizeBytes = 0;
+        const long long maxVal = std::numeric_limits<long long>::max();
+
         for (const auto& file : files) {
+            if (file.byte_size > 0 && totalSizeBytes > maxVal - file.byte_size) {
+                return -7; // overflow guard
+            }
             totalSizeBytes += file.byte_size;
-        }
+        }   
         return totalSizeBytes;
     }
 

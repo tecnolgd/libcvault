@@ -58,11 +58,15 @@ Loads file names and sizes from the given directory into the library's internal 
     - `-1` - path does not exist
     - `-2` - path is not a directory
     - `-3` - filesystem error
-    - `-4` - unknown error    
+    - `-4` - unknown error
+    - `-5` - file size overflow 
+    - `-6` - file list overflow
+
 > The scan results used in other operations(`sort`, `search`, etc.) are based on the results of the **last successful scan**.
 
 - `long long int getTotalBytes();`     
 Returns the total byte size of all files loaded by the last successful `populateData` call.
+> Return value `-7`: unspecified overflow
 
 - `int getFileCount();`     
 Returns the number of files currently loaded.
