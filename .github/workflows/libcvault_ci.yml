@@ -3,12 +3,12 @@ name: libcvault CI
 on:
   push:
     branches: ["main"]
-  pull_request_target:
+  pull_request:
     types: ["opened", "synchronize", "reopened"]
 
 jobs:
   check-assignment:
-    if: github.event_name == 'pull_request_target'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
