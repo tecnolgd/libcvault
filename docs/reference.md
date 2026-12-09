@@ -40,57 +40,109 @@ The library includes:
     ```
 
 
-## 3. API Reference
+## 3. Public interface and compatibility
+
+libcvault's supported public interface is **C++17**, declared in `head.hpp`.
+Although the functions are declared and defined with C language linkage, this
+is not a C API: the header uses C++ syntax and exposes `fileStructure`, which
+contains `std::string`. C programs cannot include this header or safely
+interpret that struct.
+
+The C language linkage does not make the interface ABI-stable. No binary
+compatibility is promised across compiler or standard-library implementations,
+build configurations, or library versions. Rebuild consumers against the
+matching header and library.
+
+The library keeps one process-wide file list and filename lookup map. Calls
+that populate or sort the list are not synchronized; callers must serialize
+access when using the library concurrently.
+
+## 4. API Reference
 
 Include the header:
 ```cpp
 #include "head.hpp"
 ```
 
-- `int populateData(const char* path);`      
-Loads file names and sizes from the given directory into the library's internal list. The scanning is recursive in nature. 
+### Loading and querying files
 
-> [!IMPORTANT]       
-> The directory scanning bypasses **restricted system folders** to prevent  unhandled filesystem errors.
+`int populateData(const char* path = ".");`
 
-    Return values:
-    - `0` - success
-    - `-1` - path does not exist
-    - `-2` - path is not a directory
-    - `-3` - filesystem error
-    - `-4` - unknown error
-    - `-5` - file size overflow 
-    - `-6` - file list overflow
+Recursively scans `path` for regular files and records each file's path
+relative to the scan root and its size in bytes. Entries for which permission
+is denied may be skipped. A successful scan replaces the previous file list
+and lookup map; a failed scan leaves the previous successful results in place.
 
-> The scan results used in other operations(`sort`, `search`, etc.) are based on the results of the **last successful scan**.
+Return values:
 
-- `long long int getTotalBytes();`     
-Returns the total byte size of all files loaded by the last successful `populateData` call.
-> Return value `-7`: unspecified overflow
+- `0` — success
+- `-1` — path does not exist
+- `-2` — path is not a directory
+- `-3` — filesystem error during scanning
+- `-4` — another exception during scanning
+- `-5` — a file size cannot be represented as `long long`
+- `-6` — file count exceeds the supported `int` range
 
-- `int getFileCount();`     
-Returns the number of files currently loaded.
+Path construction and the existence/type checks happen before the scan's
+exception handlers, so exceptions raised during those checks may propagate to
+the C++ caller.
 
-- `void sortFileOnByte();`        
-Sorts the loaded file list in ascending order based on size.
+`long long int getTotalBytes();`
 
-- `long long int maxFile();`      
-Returns the maximum loaded file size, or `-1` if no files are loaded.
+Returns the total size in bytes of the current file list, or `-7` if summing
+the sizes would overflow `long long`. An empty list returns `0`.
 
-- `void sortFileOnName();`      
-Sorts the loaded file list alphabetically by file name.
+`int getFileCount();`
 
-- `long long int searchFile(const char* fname);`       
-Searches the loaded file list by filename, returning the file size if found or `-3` if not found.
+Returns the number of files in the current list.
 
-- `long int lineCount(const char* filepath);`      
-Returns the number of lines in the specified file, or `-1` if the file cannot be opened.
+`long long int searchFile(const char* fname);`
 
-- `const char* getFileName(int index);`       
-Returns the name of the file present at a given index.
+Looks up an exact relative filename from the last successful scan and returns
+its size in bytes. Returns `-3` if `fname` is null or no matching name exists.
+Sorting the file list does not change this lookup map.
 
-- `long long int getFileSize(int index);`      
-Returns the size(bytes) of the file present at a given index.
-- ` const fileStructure* getFiles(size_t* out_count);`
-Returns a raw pointer to the internal memory buffer of the file list when provided with the file count.
+`long long int maxFile();`
+
+Returns the largest file size in the current list, or `-1` when the list is
+empty.
+
+### Ordering and indexed access
+
+`void sortFileOnByte();`
+
+Sorts the current list by ascending file size.
+
+`void sortFileOnName();`
+
+Sorts the current list by ascending filename (the relative path string).
+
+`const char* getFileName(int index);`
+
+Returns a borrowed pointer to the filename at `index`. The index must be in
+`[0, getFileCount())`; it is not checked, and an invalid index has undefined
+behavior. Do not retain the pointer across a successful `populateData` call or
+either sort.
+
+`long long int getFileSize(int index);`
+
+Returns the size in bytes at `index`. The index must be in
+`[0, getFileCount())`; it is not checked, and an invalid index has undefined
+behavior.
+
+`const fileStructure* getFiles(size_t* out_count);`
+
+Returns a borrowed pointer to the contiguous internal array and, when
+`out_count` is non-null, writes the number of records to it. Returns `nullptr`
+when the list is empty. The pointer is invalidated by the next successful
+`populateData` call. Sorting preserves the array allocation but changes the
+records' order; treat the contents as read-only.
+
+### Other utility
+
+`long int lineCount(const char* filepath);`
+
+Opens the specified file and returns the number of lines read using
+`std::getline`. An empty file returns `0`; a file that cannot be opened
+returns `-1`.
 
