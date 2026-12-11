@@ -120,15 +120,13 @@ Sorts the current list by ascending filename (the relative path string).
 `const char* getFileName(int index);`
 
 Returns a borrowed pointer to the filename at `index`. The index must be in
-`[0, getFileCount())`; it is not checked, and an invalid index has undefined
-behavior. Do not retain the pointer across a successful `populateData` call or
-either sort.
+`[0, getFileCount())`. Do not retain the pointer across a successful `populateData` call or
+either sort. In case of the index being out-of-bound, `nullptr` is returned.
 
 `long long int getFileSize(int index);`
 
 Returns the size in bytes at `index`. The index must be in
-`[0, getFileCount())`; it is not checked, and an invalid index has undefined
-behavior.
+`[0, getFileCount())`. It returns `-7` when the index is not within this range.
 
 `const fileStructure* getFiles(size_t* out_count);`
 
