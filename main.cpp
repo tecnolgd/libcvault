@@ -88,11 +88,19 @@ extern "C"{
     }
     
     const char* getFileName(int index) { //returns file name 
-        return files[index].name.c_str(); 
+        if(index < 0 || static_cast<size_t>(index) >= files.size()){
+            return nullptr;
+        }
+
+        return files[static_cast<size_t>(index)].name.c_str(); 
     }
     
     long long int getFileSize(int index) { //returns file size
-        return files[index].byte_size; 
+        if(index < 0 || static_cast<size_t>(index) >= files.size()){
+            return -7;
+        }
+
+        return files[static_cast<size_t>(index)].byte_size; 
     }
 
     void sortFileOnByte(){ 
