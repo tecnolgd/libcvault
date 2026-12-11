@@ -83,4 +83,14 @@ TEST(Accessors, OutOfBoundsIndicesReturnSafeFallback) {
 
     EXPECT_EQ(getFileSize(-1), -7LL);
     EXPECT_EQ(getFileSize(getFileCount()), -7LL);
+
+    libcvault_test::TempDir empty_tmp;
+    ASSERT_EQ(populateData(empty_tmp.path.string().c_str()), 0);
+    ASSERT_EQ(getFileCount(), 0);
+
+    // getFileCount() - 1 is -1 when empty, so it should safely return nullptr / -7LL
+    EXPECT_EQ(getFileName(getFileCount() - 1), nullptr);
+    EXPECT_EQ(getFileName(0), nullptr);
+    EXPECT_EQ(getFileSize(getFileCount() - 1), -7LL);
+    EXPECT_EQ(getFileSize(0), -7LL);
 }
