@@ -63,3 +63,34 @@ TEST(Accessors, GetFilesExposesInternalBuffer) {
     EXPECT_EQ(sorted[1].byte_size, 2LL);
     EXPECT_EQ(sorted[2].byte_size, 3LL);
 }
+
+TEST(Accessors, OutOfBoundsIndicesReturnSafeFallback) {
+    libcvault_test::TempDir tmp;
+    libcvault_test::write_bytes_file(tmp.path / "only.bin", 4);
+    ASSERT_EQ(populateData(tmp.path.string().c_str()), 0);
+
+    const char* last_name = getFileName(getFileCount() - 1);
+    ASSERT_NE(last_name, nullptr);
+    EXPECT_STREQ(last_name, "only.bin");
+
+    EXPECT_EQ(getFileName(-1), nullptr);
+    EXPECT_EQ(getFileName(getFileCount()), nullptr);
+
+
+    long long int file_size = getFileSize(getFileCount() - 1);
+    ASSERT_NE(file_size, -7LL);
+    EXPECT_EQ(file_size, 4LL);
+
+    EXPECT_EQ(getFileSize(-1), -7LL);
+    EXPECT_EQ(getFileSize(getFileCount()), -7LL);
+
+    libcvault_test::TempDir empty_tmp;
+    ASSERT_EQ(populateData(empty_tmp.path.string().c_str()), 0);
+    ASSERT_EQ(getFileCount(), 0);
+
+    // getFileCount() - 1 is -1 when empty, so it should safely return nullptr / -7LL
+    EXPECT_EQ(getFileName(getFileCount() - 1), nullptr);
+    EXPECT_EQ(getFileName(0), nullptr);
+    EXPECT_EQ(getFileSize(getFileCount() - 1), -7LL);
+    EXPECT_EQ(getFileSize(0), -7LL);
+}
